@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 const AttemptExam = () => {
     const { examId } = useParams();
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, loading: authLoading } = useAuth();
     const [exam, setExam] = useState(null);
     const [answers, setAnswers] = useState('');
     const [isLoading, setIsLoading] = useState(true);
@@ -24,28 +24,48 @@ const AttemptExam = () => {
         fetchExam();
     }, [examId]);
 
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!answers.trim()) return;
+        setIsSubmitting(true);
 
         try {
+            const token = sessionStorage.getItem('authToken');
+            const submissionData = {
+                examId,
+                studentId: user?.id,
+                content: answers
+            };
+            console.log("Submitting exam data:", submissionData);
+
             const res = await fetch('http://localhost:5000/api/submissions', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    examId,
-                    studentId: user.id,
-                    content: answers
-                })
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(submissionData)
             });
+            const result = await res.json();
+
             if (res.ok) {
                 alert("Exam submitted successfully and anonymized for peer review.");
                 navigate('/student/dashboard');
+            } else {
+                alert(`Submission failed: ${result.error || 'Server error'}`);
             }
-        } catch (err) { alert("Submission failed"); }
+        } catch (err) {
+            console.error("Submission error:", err);
+            alert("Submission failed. Please check your connection.");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
-    if (isLoading) return <div className="full-center">Loading Secure Exam session...</div>;
+    if (authLoading || isLoading) return <div className="full-center">Loading Secure Exam session...</div>;
+    if (!user) return <div className="full-center">Unauthorized. Please login again.</div>;
 
     return (
         <div className="container" style={{ maxWidth: '900px' }}>
@@ -87,7 +107,9 @@ const AttemptExam = () => {
                 ></textarea>
 
                 <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
-                    <button onClick={handleSubmit} className="btn btn-primary"><Send size={18} /> Submit Exam</button>
+                    <button onClick={handleSubmit} disabled={isSubmitting} className="btn btn-primary">
+                        {isSubmitting ? 'Encrypting & Sending...' : <><Send size={18} /> Submit Exam</>}
+                    </button>
                 </div>
             </div>
         </div>

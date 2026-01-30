@@ -61,6 +61,9 @@ export const AuthProvider = ({ children }) => {
       if (!response.ok) throw new Error(data.error || 'Login failed');
 
       if (data.mfaRequired) {
+        if (data.debugCode) {
+          console.log("%c[MFA DEBUG] YOUR CODE IS: " + data.debugCode, "color: #ff00ff; font-size: 16px; font-weight: bold;");
+        }
         return { success: true, mfaRequired: true, userId: data.userId };
       }
 

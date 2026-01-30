@@ -30,8 +30,12 @@ const CreateExam = () => {
         if (formData.rubric) data.append('rubric', formData.rubric);
 
         try {
+            const token = sessionStorage.getItem('authToken');
             const res = await fetch('http://localhost:5000/api/exams', {
                 method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
                 body: data
             });
             const result = await res.json();

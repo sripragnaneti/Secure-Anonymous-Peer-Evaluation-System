@@ -22,7 +22,7 @@ const Navbar = () => {
             <div className="nav-links">
                 {user ? (
                     <>
-                        <Link to={`/${role.toLowerCase()}/dashboard`} className="nav-link">
+                        <Link to={`/${(role || 'student').toLowerCase()}/dashboard`} className="nav-link">
                             <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                 <LayoutDashboard size={18} /> Dashboard
                             </span>

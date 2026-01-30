@@ -32,7 +32,7 @@ const AppContent = () => {
 
         {/* Home Redirect based on role */}
         <Route path="/" element={
-          user ? <Navigate to={`/${user.role.toLowerCase()}/dashboard`} replace /> : <Navigate to="/login" replace />
+          user ? <Navigate to={`/${(user.role || 'student').toLowerCase()}/dashboard`} replace /> : <Navigate to="/login" replace />
         } />
 
         {/* Student Routes */}

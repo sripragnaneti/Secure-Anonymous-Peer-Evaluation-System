@@ -96,6 +96,16 @@ body {
   background: rgba(30, 41, 59, 0.8);
 }
 
+.card-hover {
+  transition: var(--transition);
+}
+
+.card-hover:hover {
+  transform: translateY(-4px);
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
 /* Typography */
 h1,
 h2,

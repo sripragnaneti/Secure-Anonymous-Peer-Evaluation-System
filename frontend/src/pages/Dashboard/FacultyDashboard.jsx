@@ -11,15 +11,19 @@ const FacultyDashboard = () => {
 
     useEffect(() => {
         const fetchExams = async () => {
+            if (!user?.id) return;
             try {
-                const res = await fetch(`http://localhost:5000/api/exams/faculty/${user.id}`);
+                const token = sessionStorage.getItem('authToken');
+                const res = await fetch(`http://localhost:5000/api/exams/faculty/${user.id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
                 const data = await res.json();
                 setExams(data);
             } catch (err) { console.error(err); }
             finally { setIsLoading(false); }
         };
         fetchExams();
-    }, [user.id]);
+    }, [user?.id]);
 
     return (
         <div className="container">
