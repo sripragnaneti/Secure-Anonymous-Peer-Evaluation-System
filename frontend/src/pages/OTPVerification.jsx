@@ -31,7 +31,7 @@ const OTPVerification = () => {
         setError('');
 
         if (timeLeft === 0) {
-            setError('OTP has expired. Please request a new one.');
+            setError('Code has expired. Please login again.');
             return;
         }
 
@@ -58,7 +58,7 @@ const OTPVerification = () => {
                         <ShieldCheck size={48} style={{ margin: '0 auto' }} />
                     </div>
                     <h1>Two-Factor Auth</h1>
-                    <p>We've sent a 6-digit code to your email.</p>
+                    <p>Enter the 6-digit verification code provided.</p>
                 </div>
 
                 <form onSubmit={handleSubmit}>

@@ -2,22 +2,39 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { User, Mail, Lock, ShieldCheck, ChevronRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useAuth } from '../context/AuthContext';
 
 const Register = () => {
     const [formData, setFormData] = useState({
         name: '',
         email: '',
+        studentID: '', // New field for identified grading
         password: '',
         role: 'STUDENT'
     });
+    const [error, setError] = useState('');
+    const [isLoading, setIsLoading] = useState(false);
+    const { register } = useAuth();
     const navigate = useNavigate();
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        // In a real app, send to backend. 
-        // SECURITY: Validate email domain, enforce strong password policy.
-        alert('Registration successful! Please login.');
-        navigate('/login');
+        setError('');
+        setIsLoading(true);
+
+        try {
+            const result = await register(formData);
+            if (result.success) {
+                alert('Registration successful! Please login.');
+                navigate('/login');
+            } else {
+                setError(result.error);
+            }
+        } catch (err) {
+            setError('An unexpected error occurred');
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
@@ -33,6 +50,11 @@ const Register = () => {
                 </div>
 
                 <form onSubmit={handleSubmit}>
+                    {error && (
+                        <div className="glass" style={{ padding: '0.75rem', color: 'var(--error)', marginBottom: '1.5rem', borderColor: 'var(--error)' }}>
+                            {error}
+                        </div>
+                    )}
                     <div className="input-group">
                         <label>Full Name</label>
                         <div style={{ position: 'relative' }}>
@@ -61,6 +83,22 @@ const Register = () => {
                                 required
                                 value={formData.email}
                                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="input-group">
+                        <label>Student / Faculty ID</label>
+                        <div style={{ position: 'relative' }}>
+                            <User size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                            <input
+                                type="text"
+                                className="input-field"
+                                style={{ paddingLeft: '2.5rem' }}
+                                placeholder="e.g. 2024CS001"
+                                required
+                                value={formData.studentID}
+                                onChange={(e) => setFormData({ ...formData, studentID: e.target.value })}
                             />
                         </div>
                     </div>

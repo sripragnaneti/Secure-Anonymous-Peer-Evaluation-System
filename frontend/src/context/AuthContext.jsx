@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
+const API_BASE = 'http://localhost:5000/api';
+
 const AuthContext = createContext(null);
 
 /**
@@ -32,51 +34,69 @@ export const AuthProvider = ({ children }) => {
     checkAuth();
   }, []);
 
-  const login = async (credentials) => {
-    // SECURITY: Authenticate via backend. Returns JWT (HttpOnly) and user metadata.
-    // For demo, we simulate a successful login.
-    const mockUsers = [
-      { id: '1', email: 'student@edu.com', role: 'STUDENT', name: 'John Doe' },
-      { id: '2', email: 'faculty@edu.com', role: 'FACULTY', name: 'Dr. Smith' },
-      { id: '3', email: 'admin@edu.com', role: 'ADMIN', name: 'System Admin' },
-    ];
-
-    const foundUser = mockUsers.find(u => u.email === credentials.email);
-    
-    if (foundUser) {
-      if (credentials.requiresOtp) {
-        // Step 1: MFA initiation
-        return { success: true, mfaRequired: true, userId: foundUser.id };
-      }
-      
-      setUser(foundUser);
-      // Using sessionStorage for demo, but HttpOnly cookies are preferred for JWT.
-      sessionStorage.setItem('authUser', JSON.stringify(foundUser));
+  const register = async (userData) => {
+    try {
+      const response = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userData),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Registration failed');
       return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message };
     }
-    return { success: false, error: 'Invalid credentials' };
+  };
+
+  const login = async (credentials) => {
+    try {
+      const response = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials),
+      });
+      const data = await response.json();
+
+      if (!response.ok) throw new Error(data.error || 'Login failed');
+
+      if (data.mfaRequired) {
+        return { success: true, mfaRequired: true, userId: data.userId };
+      }
+
+      setUser(data.user);
+      sessionStorage.setItem('authUser', JSON.stringify(data.user));
+      sessionStorage.setItem('authToken', data.token); // SECURITY: Use HttpOnly cookies in production
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
   };
 
   const verifyOtp = async (userId, otp) => {
-    // SECURITY: OTP verification should happen on server.
-    // OTP should have short TTL (e.g. 5 mins) and max retry attempts.
-    if (otp === '123456') { // Mock OTP
-      const mockUsers = [
-        { id: '1', email: 'student@edu.com', role: 'STUDENT', name: 'John Doe' },
-        { id: '2', email: 'faculty@edu.com', role: 'FACULTY', name: 'Dr. Smith' },
-        { id: '3', email: 'admin@edu.com', role: 'ADMIN', name: 'System Admin' },
-      ];
-      const foundUser = mockUsers.find(u => u.id === userId);
-      setUser(foundUser);
-      sessionStorage.setItem('authUser', JSON.stringify(foundUser));
+    try {
+      const response = await fetch(`${API_BASE}/auth/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, otp }),
+      });
+      const data = await response.json();
+
+      if (!response.ok) throw new Error(data.error || 'OTP verification failed');
+
+      setUser(data.user);
+      sessionStorage.setItem('authUser', JSON.stringify(data.user));
+      sessionStorage.setItem('authToken', data.token);
       return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message };
     }
-    return { success: false, error: 'Incorrect or expired OTP' };
   };
 
   const logout = () => {
     setUser(null);
     sessionStorage.removeItem('authUser');
+    sessionStorage.removeItem('authToken');
   };
 
   const value = {
@@ -84,6 +104,7 @@ export const AuthProvider = ({ children }) => {
     loading,
     login,
     logout,
+    register,
     verifyOtp,
     isAuthenticated: !!user,
     role: user?.role

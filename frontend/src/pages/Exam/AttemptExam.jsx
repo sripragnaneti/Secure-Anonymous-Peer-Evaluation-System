@@ -1,76 +1,92 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Clock, Save, Send, AlertTriangle } from 'lucide-react';
-import { deanonymizeId, securePayload } from '../../utils/security';
+import { Clock, Save, Send, AlertTriangle, FileText, Download } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 
 const AttemptExam = () => {
     const { examId } = useParams();
     const navigate = useNavigate();
-    const rawId = deanonymizeId(examId);
+    const { user } = useAuth();
+    const [exam, setExam] = useState(null);
     const [answers, setAnswers] = useState('');
+    const [isLoading, setIsLoading] = useState(true);
 
-    const handleSubmit = (e) => {
+    useEffect(() => {
+        const fetchExam = async () => {
+            try {
+                const res = await fetch(`http://localhost:5000/api/exams/${examId}`);
+                const data = await res.json();
+                setExam(data);
+            } catch (err) { console.error(err); }
+            finally { setIsLoading(false); }
+        };
+        fetchExam();
+    }, [examId]);
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (!answers.trim()) return;
 
-        // SECURITY: Prepare payload with nonce and timestamp for integrity.
-        const payload = securePayload({
-            examId: rawId,
-            content: answers,
-        });
-
-        console.log("Submitting Secure Payload:", payload);
-        alert("Exam submitted successfully and anonymized for peer review.");
-        navigate('/student/dashboard');
+        try {
+            const res = await fetch('http://localhost:5000/api/submissions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    examId,
+                    studentId: user.id,
+                    content: answers
+                })
+            });
+            if (res.ok) {
+                alert("Exam submitted successfully and anonymized for peer review.");
+                navigate('/student/dashboard');
+            }
+        } catch (err) { alert("Submission failed"); }
     };
+
+    if (isLoading) return <div className="full-center">Loading Secure Exam session...</div>;
 
     return (
         <div className="container" style={{ maxWidth: '900px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                 <div>
-                    <h1>Exam Session</h1>
-                    <p>Anonymized Session ID: <code style={{ color: 'var(--primary)' }}>{examId}</code></p>
+                    <h1>{exam?.title}</h1>
+                    <p>Subject: <span style={{ color: 'var(--primary)', fontWeight: 600 }}>{exam?.subject}</span></p>
                 </div>
                 <div className="glass" style={{ padding: '0.75rem 1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem', borderColor: 'var(--warning)' }}>
                     <Clock size={20} className="text-warning" />
-                    <span style={{ fontWeight: 700, fontSize: '1.25rem' }}>59:42</span>
+                    <span style={{ fontWeight: 700, fontSize: '1.25rem' }}>{exam?.duration}:00</span>
                 </div>
             </div>
 
-            <div className="glass" style={{ padding: '1rem', marginBottom: '2rem', background: 'rgba(245, 158, 11, 0.1)', borderColor: 'rgba(245, 158, 11, 0.3)' }}>
-                <p style={{ color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem' }}>
-                    <AlertTriangle size={16} /> SECURITY NOTICE: Do not include your name or PII in the answer field. This exam is peer-evaluated anonymously.
+            <div className="glass" style={{ padding: '1.5rem', marginBottom: '2rem', background: 'rgba(245, 158, 11, 0.1)', borderColor: 'rgba(245, 158, 11, 0.3)' }}>
+                <p style={{ color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+                    <AlertTriangle size={16} /> SECURITY NOTICE: This is a double-blind peer-evaluated exam. Do NOT mention your name or PII in the answer field.
                 </p>
+                {exam?.questionPaper && (
+                    <a
+                        href={`http://localhost:5000/${exam.questionPaper}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-secondary"
+                        style={{ display: 'inline-flex', gap: '0.5rem', fontSize: '0.85rem' }}
+                    >
+                        <Download size={14} /> Download/View Question Paper
+                    </a>
+                )}
             </div>
 
             <div className="exam-paper">
-                <h2 style={{ color: '#0f172a', marginBottom: '2rem' }}>CS402: Cryptography & Network Security</h2>
-
-                <div style={{ marginBottom: '2rem' }}>
-                    <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem' }}>Question 1: Digital Signatures (10 Marks)</h3>
-                    <p>Explain the process of creating and verifying a digital signature using RSA. How does it ensure non-repudiation?</p>
-                </div>
-
                 <textarea
                     className="input-field"
-                    style={{
-                        height: '400px',
-                        background: '#f8fafc',
-                        color: '#1e293b',
-                        border: '1px solid #e2e8f0',
-                        resize: 'none',
-                        fontSize: '1.1rem',
-                        lineHeight: '1.6',
-                        padding: '1.5rem'
-                    }}
-                    placeholder="Type your answer here..."
+                    style={{ height: '400px', background: '#f8fafc', color: '#1e293b', padding: '1.5rem', resize: 'none' }}
+                    placeholder="Type your answer here based on the downloaded question paper..."
                     value={answers}
                     onChange={(e) => setAnswers(e.target.value)}
                 ></textarea>
 
                 <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
-                    <button className="btn btn-secondary"><Save size={18} /> Save Draft</button>
                     <button onClick={handleSubmit} className="btn btn-primary"><Send size={18} /> Submit Exam</button>
                 </div>
             </div>
